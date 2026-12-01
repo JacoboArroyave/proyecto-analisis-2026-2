@@ -1,19 +1,25 @@
-"""Adaptador de exportación de resultados y trazas a JSON y CSV."""
+"""Adaptador de exportación de resultados y trazas a JSON estricto y CSV."""
 
 import csv
 import json
+import math
 from dataclasses import asdict
 from pathlib import Path
 from typing import Any
 
 from auditoria.domain.audit_comparison_result import AuditComparisonResult
 from auditoria.domain.audit_cover_result import AuditCoverResult
+from auditoria.domain.weighted_audit_comparison_result import (
+    WeightedAuditComparisonResult,
+)
 from ruta_optima.domain.acceleration_result import AccelerationResult
 from ruta_optima.domain.acceleration_scenario import AccelerationScenario
+from ruta_optima.domain.dag_comparison_result import DagComparisonResult
+from ruta_optima.domain.joint_budget_result import JointBudgetResult
 
 
 class FileResultExporter:
-    """Persiste evidencias estructuradas de Parte 1 y Parte 2 en un directorio dado."""
+    """Persiste evidencias estructuradas de las partes base y variantes en un directorio."""
 
     def __init__(self, output_dir: Path) -> None:
         self._output_dir = output_dir
@@ -124,6 +130,105 @@ class FileResultExporter:
         written.append(comparison_path)
         return tuple(dict.fromkeys(written))
 
+    def export_weighted_audit_comparison(
+        self,
+        scenario: AccelerationScenario,
+        comparison: WeightedAuditComparisonResult,
+    ) -> tuple[Path, ...]:
+        self._output_dir.mkdir(parents=True, exist_ok=True)
+        prefix = self._dataset_prefix(scenario.source_name)
+        out_path = self._output_dir / f"{prefix}_variante1_auditoria_ponderada.json"
+        payload = {
+            "instancia": prefix,
+            "archivo_fuente": scenario.source_name,
+            **asdict(comparison),
+        }
+        self._write_json(out_path, payload)
+
+        csv_path = self._append_csv_metric(
+            instance=prefix,
+            part="variante_1_auditoria_ponderada",
+            algorithm=comparison.greedy.algorithm,
+            time_ms=comparison.greedy.execution_time_ms,
+            value=comparison.greedy.total_cost,
+            metric="costo_auditoria",
+        )
+        self._append_csv_metric(
+            instance=prefix,
+            part="variante_1_auditoria_ponderada",
+            algorithm=comparison.exact.algorithm,
+            time_ms=comparison.exact.execution_time_ms,
+            value=comparison.exact.total_cost,
+            metric="costo_auditoria",
+        )
+        return (out_path, csv_path)
+
+    def export_joint_budget(
+        self,
+        scenario: AccelerationScenario,
+        result: JointBudgetResult,
+    ) -> tuple[Path, ...]:
+        self._output_dir.mkdir(parents=True, exist_ok=True)
+        prefix = self._dataset_prefix(scenario.source_name)
+        out_path = self._output_dir / f"{prefix}_variante2_presupuesto_conjunto.json"
+        payload = {
+            "instancia": prefix,
+            "archivo_fuente": scenario.source_name,
+            **asdict(result),
+        }
+        self._write_json(out_path, payload)
+
+        csv_path = self._append_csv_metric(
+            instance=prefix,
+            part="variante_2_presupuesto_conjunto",
+            algorithm="conjunto_exacto",
+            time_ms=result.execution_time_ms,
+            value=result.exact.acceleration_reduction,
+            metric="reduccion_tiempo",
+        )
+        self._append_csv_metric(
+            instance=prefix,
+            part="variante_2_presupuesto_conjunto",
+            algorithm="conjunto_aproximado",
+            time_ms=result.execution_time_ms,
+            value=result.approximate.acceleration_reduction,
+            metric="reduccion_tiempo",
+        )
+        return (out_path, csv_path)
+
+    def export_dag_comparison(
+        self,
+        scenario: AccelerationScenario,
+        comparison: DagComparisonResult,
+    ) -> tuple[Path, ...]:
+        self._output_dir.mkdir(parents=True, exist_ok=True)
+        prefix = self._dataset_prefix(scenario.source_name)
+        out_path = self._output_dir / f"{prefix}_variante3_dag.json"
+        payload = {
+            "instancia": prefix,
+            "archivo_fuente": scenario.source_name,
+            **asdict(comparison),
+        }
+        self._write_json(out_path, payload)
+
+        csv_path = self._append_csv_metric(
+            instance=prefix,
+            part="variante_3_dag",
+            algorithm=comparison.exact.algorithm,
+            time_ms=comparison.exact.execution_time_ms,
+            value=comparison.exact.final_makespan,
+            metric="makespan_final",
+        )
+        self._append_csv_metric(
+            instance=prefix,
+            part="variante_3_dag",
+            algorithm=comparison.heuristic.algorithm,
+            time_ms=comparison.heuristic.execution_time_ms,
+            value=comparison.heuristic.final_makespan,
+            metric="makespan_final",
+        )
+        return (out_path, csv_path)
+
     @staticmethod
     def _dataset_prefix(source_name: str) -> str:
         stem = Path(source_name).stem if source_name else "escenario"
@@ -132,10 +237,26 @@ class FileResultExporter:
             return f"{parts[0]}_{parts[1]}"
         return stem
 
-    @staticmethod
-    def _write_json(path: Path, payload: dict[str, Any]) -> None:
+    @classmethod
+    def _json_safe(cls, value: Any) -> Any:
+        if isinstance(value, (frozenset, set)):
+            return sorted(cls._json_safe(item) for item in value)
+        if isinstance(value, (list, tuple)):
+            return [cls._json_safe(item) for item in value]
+        if isinstance(value, dict):
+            return {str(k): cls._json_safe(v) for k, v in value.items()}
+        if isinstance(value, float):
+            if math.isinf(value):
+                return "inf" if value > 0 else "-inf"
+            if math.isnan(value):
+                return None
+        return value
+
+    @classmethod
+    def _write_json(cls, path: Path, payload: dict[str, Any]) -> None:
+        sanitized = cls._json_safe(payload)
         with path.open(mode="w", encoding="utf-8") as file:
-            json.dump(payload, file, indent=2, ensure_ascii=False)
+            json.dump(sanitized, file, indent=2, ensure_ascii=False, allow_nan=False)
 
     def _append_csv_metric(
         self,

@@ -11,9 +11,18 @@ if str(SRC_DIR) not in sys.path:
     sys.path.insert(0, str(SRC_DIR))
 
 from auditoria.services.audit_comparator import AuditComparator
+from auditoria.services.weighted_audit_comparator import WeightedAuditComparator
 from auditoria.solvers.brute_force_solver import BruteForceAuditSolver
 from auditoria.solvers.greedy_solver import GreedyAuditSolver
+from auditoria.solvers.weighted_brute_force_solver import WeightedBruteForceAuditSolver
+from auditoria.solvers.weighted_greedy_solver import WeightedGreedyAuditSolver
+from ruta_optima.application.dag.comparator import DagAccelerationComparator
+from ruta_optima.application.dag.exact_solver import DagExactAccelerationSolver
+from ruta_optima.application.dag.heuristic_solver import (
+    DagHeuristicAccelerationSolver,
+)
 from ruta_optima.application.optimize_acceleration import OptimizeAcceleration
+from ruta_optima.application.optimize_joint_budget import OptimizeJointBudget
 from ruta_optima.application.scenario_runner import ScenarioRunner
 from ruta_optima.constants.base import DEFAULT_LOG_DIRECTORY, DEFAULT_SCENARIO_PATH
 from ruta_optima.domain.acceleration_scenario import AccelerationScenario
@@ -27,6 +36,10 @@ MODES = (
     "auditoria-fuerza-bruta",
     "auditoria",
     "todo",
+    "variante1",
+    "variante2",
+    "variante3",
+    "variantes",
 )
 
 
@@ -36,7 +49,11 @@ def _print_menu() -> None:
     print("2. Auditoría Greedy / Voraz (Parte 2)", file=sys.stderr)
     print("3. Auditoría Fuerza Bruta (Parte 2)", file=sys.stderr)
     print("4. Auditoría Comparativa + Cota H(d) (Parte 2)", file=sys.stderr)
-    print("5. Ejecutar Todo (Parte 1 + Parte 2)", file=sys.stderr)
+    print("5. Ejecutar Todo Base (Parte 1 + Parte 2)", file=sys.stderr)
+    print("6. Variante 1: Cobertura Ponderada por Costo", file=sys.stderr)
+    print("7. Variante 2: Presupuesto Conjunto (Aceleración + Auditoría)", file=sys.stderr)
+    print("8. Variante 3: Etapas en Paralelo (DAG Exacto vs. Heurística)", file=sys.stderr)
+    print("9. Ejecutar Todas las Variantes (1, 2 y 3)", file=sys.stderr)
     print("0. Salir", file=sys.stderr)
     print("======================================================", file=sys.stderr)
 
@@ -52,16 +69,20 @@ def _run_interactive_menu(
         "3": "auditoria-fuerza-bruta",
         "4": "auditoria",
         "5": "todo",
+        "6": "variante1",
+        "7": "variante2",
+        "8": "variante3",
+        "9": "variantes",
     }
     while True:
         _print_menu()
-        option = input("Seleccione una opción (0-5): ").strip()
+        option = input("Seleccione una opción (0-9): ").strip()
         if option == "0":
             print("Saliendo del programa...", file=sys.stderr)
             break
         mode = option_to_mode.get(option)
         if mode is None:
-            print("Opción inválida. Elija entre 0 y 5.", file=sys.stderr)
+            print("Opción inválida. Elija entre 0 y 9.", file=sys.stderr)
             continue
         payload = runner.run_scenario(
             scenario,
@@ -70,7 +91,7 @@ def _run_interactive_menu(
             full_output=args.full_output,
             log_dir=args.log_dir,
         )
-        print(json.dumps(payload, indent=2, ensure_ascii=True))
+        print(json.dumps(payload, indent=2, ensure_ascii=True, allow_nan=False))
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -126,8 +147,14 @@ def build_runner(args: argparse.Namespace) -> ScenarioRunner:
     """Ensambla las dependencias concretas e inyecta abstracciones en ScenarioRunner."""
     enable_trace = bool(args.trace or args.full_output)
     logger = configure_logging(args.log_dir, enable_trace=enable_trace)
+    acceleration_solver = OptimizeAcceleration(logger)
     greedy_solver = GreedyAuditSolver()
     exact_solver = BruteForceAuditSolver()
+    weighted_greedy = WeightedGreedyAuditSolver()
+    weighted_exact = WeightedBruteForceAuditSolver()
+    dag_exact = DagExactAccelerationSolver()
+    dag_heuristic = DagHeuristicAccelerationSolver()
+
     exporter = (
         FileResultExporter(args.save_results)
         if args.save_results is not None
@@ -135,12 +162,20 @@ def build_runner(args: argparse.Namespace) -> ScenarioRunner:
     )
     return ScenarioRunner(
         reader=JsonScenarioReader(logger),
-        acceleration_solver=OptimizeAcceleration(logger),
+        acceleration_solver=acceleration_solver,
         greedy_solver=greedy_solver,
         exact_solver=exact_solver,
         comparator=AuditComparator(greedy_solver, exact_solver),
         logger=logger,
         exporter=exporter,
+        weighted_comparator=WeightedAuditComparator(weighted_greedy, weighted_exact),
+        joint_budget_solver=OptimizeJointBudget(
+            acceleration_solver=acceleration_solver,
+            exact_audit_solver=weighted_exact,
+            greedy_audit_solver=weighted_greedy,
+            logger=logger,
+        ),
+        dag_comparator=DagAccelerationComparator(dag_exact, dag_heuristic),
     )
 
 
@@ -162,7 +197,7 @@ def main() -> None:
         full_output=args.full_output,
         log_dir=args.log_dir,
     )
-    print(json.dumps(payload, indent=2, ensure_ascii=True))
+    print(json.dumps(payload, indent=2, ensure_ascii=True, allow_nan=False))
 
 
 if __name__ == "__main__":
