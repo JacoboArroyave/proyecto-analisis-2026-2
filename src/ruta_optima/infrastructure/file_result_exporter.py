@@ -1,0 +1,159 @@
+"""Adaptador de exportación de resultados y trazas a JSON y CSV."""
+
+import csv
+import json
+from dataclasses import asdict
+from pathlib import Path
+from typing import Any
+
+from auditoria.domain.audit_comparison_result import AuditComparisonResult
+from auditoria.domain.audit_cover_result import AuditCoverResult
+from ruta_optima.domain.acceleration_result import AccelerationResult
+from ruta_optima.domain.acceleration_scenario import AccelerationScenario
+
+
+class FileResultExporter:
+    """Persiste evidencias estructuradas de Parte 1 y Parte 2 en un directorio dado."""
+
+    def __init__(self, output_dir: Path) -> None:
+        self._output_dir = output_dir
+
+    def export_acceleration(
+        self,
+        scenario: AccelerationScenario,
+        result: AccelerationResult,
+        execution_time_ms: float,
+        *,
+        include_full_trace: bool = False,
+    ) -> tuple[Path, ...]:
+        self._output_dir.mkdir(parents=True, exist_ok=True)
+        prefix = self._dataset_prefix(scenario.source_name)
+        written: list[Path] = []
+
+        summary_path = self._output_dir / f"{prefix}_aceleracion.json"
+        summary_payload = {
+            "instancia": prefix,
+            "archivo_fuente": scenario.source_name,
+            "presupuesto_B": scenario.budget,
+            "numero_etapas": len(scenario.stages),
+            "base_duration": result.base_duration,
+            "total_duration": result.total_duration,
+            "total_cost": result.total_cost,
+            "total_reduction": result.total_reduction,
+            "accelerated_stages": list(result.accelerated_stages),
+            "accelerated_stage_details": [
+                asdict(detail) for detail in result.accelerated_stage_details
+            ],
+            "execution_time_ms": execution_time_ms,
+            "dp_last_row": list(result.dp_last_row),
+        }
+        self._write_json(summary_path, summary_payload)
+        written.append(summary_path)
+
+        if include_full_trace:
+            trace_path = self._output_dir / f"{prefix}_aceleracion_traza.json"
+            trace_payload = {
+                "instancia": prefix,
+                "archivo_fuente": scenario.source_name,
+                "presupuesto_B": scenario.budget,
+                "numero_etapas": len(scenario.stages),
+                "trace_entries": len(result.dp_trace),
+                "dp_last_row": list(result.dp_last_row),
+                "dp_trace": [asdict(entry) for entry in result.dp_trace],
+            }
+            self._write_json(trace_path, trace_payload)
+            written.append(trace_path)
+
+        csv_path = self._append_csv_metric(
+            instance=prefix,
+            part="parte_1_aceleracion",
+            algorithm="dp_mochila_01",
+            time_ms=execution_time_ms,
+            value=result.total_reduction,
+            metric="reduccion_maxima",
+        )
+        written.append(csv_path)
+        return tuple(written)
+
+    def export_audit(
+        self,
+        scenario: AccelerationScenario,
+        result: AuditCoverResult,
+    ) -> tuple[Path, ...]:
+        self._output_dir.mkdir(parents=True, exist_ok=True)
+        prefix = self._dataset_prefix(scenario.source_name)
+        written: list[Path] = []
+
+        detail_path = self._output_dir / f"{prefix}_auditoria_{result.algorithm}.json"
+        payload = {
+            "instancia": prefix,
+            "archivo_fuente": scenario.source_name,
+            **asdict(result),
+        }
+        self._write_json(detail_path, payload)
+        written.append(detail_path)
+
+        csv_path = self._append_csv_metric(
+            instance=prefix,
+            part="parte_2_auditoria",
+            algorithm=result.algorithm,
+            time_ms=result.execution_time_ms,
+            value=result.stage_count,
+            metric="etapas_auditadas",
+        )
+        written.append(csv_path)
+        return tuple(written)
+
+    def export_audit_comparison(
+        self,
+        scenario: AccelerationScenario,
+        comparison: AuditComparisonResult,
+    ) -> tuple[Path, ...]:
+        written: list[Path] = []
+        written.extend(self.export_audit(scenario, comparison.greedy))
+        written.extend(self.export_audit(scenario, comparison.exact))
+
+        prefix = self._dataset_prefix(scenario.source_name)
+        comparison_path = self._output_dir / f"{prefix}_auditoria_comparativa.json"
+        payload = {
+            "instancia": prefix,
+            "archivo_fuente": scenario.source_name,
+            **asdict(comparison),
+        }
+        self._write_json(comparison_path, payload)
+        written.append(comparison_path)
+        return tuple(dict.fromkeys(written))
+
+    @staticmethod
+    def _dataset_prefix(source_name: str) -> str:
+        stem = Path(source_name).stem if source_name else "escenario"
+        parts = stem.split("_")
+        if len(parts) >= 2:
+            return f"{parts[0]}_{parts[1]}"
+        return stem
+
+    @staticmethod
+    def _write_json(path: Path, payload: dict[str, Any]) -> None:
+        with path.open(mode="w", encoding="utf-8") as file:
+            json.dump(payload, file, indent=2, ensure_ascii=False)
+
+    def _append_csv_metric(
+        self,
+        *,
+        instance: str,
+        part: str,
+        algorithm: str,
+        time_ms: float,
+        value: int,
+        metric: str,
+    ) -> Path:
+        csv_path = self._output_dir / "comparativa_rendimiento.csv"
+        exists = csv_path.exists()
+        with csv_path.open(mode="a", newline="", encoding="utf-8") as file:
+            writer = csv.writer(file)
+            if not exists:
+                writer.writerow(
+                    ["instancia", "parte", "algoritmo", "tiempo_ms", "valor_obtenido", "metrica"]
+                )
+            writer.writerow([instance, part, algorithm, time_ms, value, metric])
+        return csv_path
