@@ -1,0 +1,61 @@
+{
+  "parametros": {
+    "numero_etapas": 4,
+    "presupuesto_aceleracion_B": 6,
+    "presupuesto_conjunto_aceleracion_y_auditoria": 6,
+    "numero_categorias_riesgo": 0
+  },
+  "flujo": [
+    {
+      "origen": "S",
+      "destino": "A"
+    },
+    {
+      "origen": "S",
+      "destino": "B"
+    },
+    {
+      "origen": "A",
+      "destino": "T"
+    },
+    {
+      "origen": "B",
+      "destino": "T"
+    }
+  ],
+  "categorias_riesgo": [],
+  "etapas": [
+    {
+      "id": "S",
+      "duracion_normal": 10,
+      "costo_aceleracion": 6,
+      "reduccion_tiempo_si_acelera": 5,
+      "riesgos_cubiertos_auditoria_completa": [],
+      "variaciones_auditoria": []
+    },
+    {
+      "id": "A",
+      "duracion_normal": 10,
+      "costo_aceleracion": 4,
+      "reduccion_tiempo_si_acelera": 4,
+      "riesgos_cubiertos_auditoria_completa": [],
+      "variaciones_auditoria": []
+    },
+    {
+      "id": "B",
+      "duracion_normal": 10,
+      "costo_aceleracion": 4,
+      "reduccion_tiempo_si_acelera": 4,
+      "riesgos_cubiertos_auditoria_completa": [],
+      "variaciones_auditoria": []
+    },
+    {
+      "id": "T",
+      "duracion_normal": 2,
+      "costo_aceleracion": 100,
+      "reduccion_tiempo_si_acelera": 0,
+      "riesgos_cubiertos_auditoria_completa": [],
+      "variaciones_auditoria": []
+    }
+  ]
+}
