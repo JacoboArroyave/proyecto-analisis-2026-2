@@ -5,9 +5,17 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "ruta-optima-grupo3"
 version = "0.1.0"
-description = "Parte 1: aceleracion optima de una cadena bajo presupuesto"
+description = "Subproyecto 3 (Grupo 3): Ruta critica con aceleracion bajo presupuesto y cobertura minima de auditoria"
 requires-python = ">=3.10"
 dependencies = ["colorama>=0.4.6"]
 
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
+addopts = "-ra"
