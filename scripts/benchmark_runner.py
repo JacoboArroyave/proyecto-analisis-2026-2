@@ -699,7 +699,9 @@ def main() -> None:
         benchmark_variante3_dag(args.seed, args.reps, args.output_dir),
     ]
     for path in outputs:
-        print(f"Generado: {path.relative_to(PROJECT_ROOT)}")
+        resolved = path.resolve()
+        display = resolved.relative_to(PROJECT_ROOT) if resolved.is_relative_to(PROJECT_ROOT) else path
+        print(f"Generado: {display}")
 
 
 if __name__ == "__main__":

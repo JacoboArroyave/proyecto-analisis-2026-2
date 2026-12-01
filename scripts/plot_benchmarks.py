@@ -411,7 +411,9 @@ def main() -> None:
         plot_resumen_cocientes(args.benchmark_dir, args.plots_dir),
     ]
     for path in outputs:
-        print(f"Gráfica generada: {path.relative_to(PROJECT_ROOT)}")
+        resolved = path.resolve()
+        display = resolved.relative_to(PROJECT_ROOT) if resolved.is_relative_to(PROJECT_ROOT) else path
+        print(f"Gráfica generada: {display}")
 
 
 if __name__ == "__main__":
