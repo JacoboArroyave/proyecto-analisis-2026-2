@@ -1,0 +1,4 @@
+instancia,parte,algoritmo,tiempo_ms,valor_obtenido,metrica
+entrada_G3,parte_1_aceleracion,dp_mochila_01,57.36,55,reduccion_maxima
+entrada_G3,parte_2_auditoria,greedy,0.088427,4,etapas_auditadas
+entrada_G3,parte_2_auditoria,fuerza_bruta,1.062919,4,etapas_auditadas
