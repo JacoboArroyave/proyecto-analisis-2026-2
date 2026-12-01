@@ -1,5 +1,6 @@
 __pycache__/
 *.py[cod]
+*$py.class
 .pytest_cache/
 .venv/
 *.egg-info/
@@ -11,7 +12,7 @@ env/
 venv/
 ENV/
 .env
-.json
-*$py.class
 logs/
-resultados/
+src/logs/
+*.log
+resultados_auditoria/
