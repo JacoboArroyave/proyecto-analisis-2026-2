@@ -1,111 +1,105 @@
-# Ruta optima - Grupo 3
+# Ruta Óptima y Auditoría — Grupo 3 (ADAG 2026-B)
 
-Implementación del Subproyecto 3: **Ruta crítica con aceleración bajo presupuesto y cobertura mínima de auditoría**.
+Implementación modular del **Subproyecto 3: Ruta crítica con aceleración bajo presupuesto y cobertura mínima de auditoría**.
 
-El proyecto completo contempla dos capacidades integradas en el menú principal de la CLI:
+El sistema resuelve las dos capacidades base sobre un modelo unificado y bajo arquitectura limpia con principios **SOLID** (una clase principal por módulo):
 
-- **Aceleración óptima de la cadena bajo presupuesto (Parte 1):** selecciona las etapas que deben acelerarse para maximizar la reducción de tiempo sin superar el presupuesto.
-- **Cobertura mínima de auditoría (Parte 2):** selecciona el menor subconjunto de interacciones o etapas que cubra todas las categorías de riesgo normativo requeridas (mediante fuerza bruta exacta y aproximación voraz).
+- **Parte 1 — Aceleración óptima de la cadena bajo presupuesto (`ruta_optima`):** programación dinámica exacta (Mochila 0/1) en $O(n \cdot B)$ para maximizar la reducción de tiempo $\sum d_i$ sujeta a $\sum c_i \leq B$, exponiendo la última fila `DP[n][0..B]` y trazabilidad opcional.
+- **Parte 2 — Cobertura mínima de auditoría (`auditoria`):** validación de factibilidad en $O(n \cdot r)$, solver exacto por fuerza bruta con generadores perezosos (`itertools.combinations`) y solver aproximado voraz con verificación de cotas armónicas $H(d)$ y $H_r$.
 
-## Modelo de aceleración de la ruta crítica (Parte 1)
+---
 
-Cada etapa `i` tiene:
-
-- `duration` (`t_i`): duracion normal.
-- `cost` (`c_i`): costo de acelerarla.
-- `reduction` (`d_i`): reduccion de tiempo obtenida.
-
-Dado un presupuesto `B`, se elige un subconjunto de etapas para maximizar `sum(d_i)` sujeto a `sum(c_i) <= B`.
-La duración final es `sum(t_i) - sum(d_i)`. Este problema se resuelve exactamente como una mochila 0/1.
-
-## Modelo de cobertura mínima de auditoría (Parte 2)
-
-Dado un universo de `r` categorías de riesgo (`categorias_riesgo`) y `n` etapas candidatas donde cada etapa cubre un subconjunto de categorías (`riesgos_cubiertos_auditoria_completa`), se busca el subconjunto de etapas de cardinalidad mínima cuya unión cubra las `r` categorías. Corresponde al problema clásico *Set Cover* y se resuelve de forma exacta (fuerza bruta) y aproximada (algoritmo voraz con cota armónica `H_r`).
-
-## Arquitectura
+## Arquitectura del código (`src/`)
 
 ```text
-src/ruta_optima/
-  constants/      constantes globales de configuracion
-  domain/          modelos y validaciones del dominio
-  application/     caso de uso de programacion dinamica
-  infrastructure/  adaptador de lectura JSON
-
-src/auditoria/
-  brute_force.py   algoritmo exacto de cobertura por fuerza bruta
-  greedy.py        algoritmo aproximado voraz (Set Cover)
-  utils.py         carga de datos, factibilidad y guardado en resultados_auditoria/
-
-src/main.py         punto de entrada principal con menu interactivo (Partes 1 y 2)
+src/
+├── main.py                              # Raíz de composición y CLI no interactiva (+ --interactive)
+├── ruta_optima/
+│   ├── constants/base.py                # Constantes globales
+│   ├── domain/                          # Entidades inmutables (Stage, AccelerationScenario, FlowEdge, RiskCategory, AuditVariation, etc.)
+│   ├── application/
+│   │   ├── ports/                       # Protocolos (ScenarioReader, AccelerationSolver, ResultExporter, LoggerPort)
+│   │   ├── optimize_acceleration.py     # Caso de uso DP Mochila 0/1
+│   │   ├── scenario_runner.py           # Orquestador desacoplado (DIP)
+│   │   └── null_logger.py               # Implementación nula de LoggerPort
+│   └── infrastructure/
+│       ├── json_scenario_reader.py      # Adaptador JSON unificado (esquema oficial G3 y simplificado)
+│       ├── file_result_exporter.py      # Exportador de evidencias JSON y CSV
+│       └── logging/                     # SafeLogger (logs históricos únicos por corrida), ColorFormatter, factory
+└── auditoria/
+    ├── domain/                          # AuditCoverResult, AuditTraceStep, AuditComparisonResult
+    ├── ports/audit_cover_solver.py      # Protocolo AuditCoverSolver (LSP)
+    ├── services/                        # FeasibilityChecker y AuditComparator
+    └── solvers/                         # GreedyAuditSolver y BruteForceAuditSolver (funciones puras)
 ```
 
-Las dependencias apuntan hacia adentro: la DP no conoce JSON ni la CLI, y los modelos no dependen de infraestructura. Las constantes globales viven en `constants/base.py`. El puerto `ScenarioReader` define la lectura requerida por la aplicacion; `JsonScenarioReader` es su adaptador concreto.
+---
 
-## Manual de usuario
+## Requisitos e instalación
 
-### Requisitos
-
-- Python 3.10 o superior.
-- Git.
-- Linux, macOS o Windows.
-
-### Instalacion
+- Python `3.10` o superior (`colorama>=0.4.6` opcional para colores en consola).
 
 ```bash
 git clone https://github.com/JacoboArroyave/proyecto-analisis-2026-2.git
 cd proyecto-analisis-2026-2
-python -m venv .venv
+python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install --upgrade pip
 python -m pip install -e .
 ```
 
-En Windows PowerShell, activar el entorno con `.venv\\Scripts\\Activate.ps1`.
+En Windows PowerShell, activar el entorno con `.venv\Scripts\Activate.ps1`.
 
-### Ejecucion
+---
 
-Desde la raiz del proyecto:
+## Ejecución CLI (reproducible y no interactiva)
 
-```bash
-python src/main.py
-```
-
-Al ejecutar `python src/main.py`, se despliega el menú interactivo desde el cual se pueden ejecutar ambas partes sobre `data/entrada_G3_mochila_20_nodos.json`:
-
-- **Opción 1 (Aceleración óptima de la cadena bajo presupuesto):** ejecuta la programación dinámica, muestra el resumen conciso con resultados, tiempo de ejecución y cantidad de estados de la traza.
-- **Opción 2 (Fuerza Bruta - Auditoría):** encuentra la cobertura mínima exacta y registra la salida en `resultados_auditoria/entrada_G3_fuerza_bruta.json` y en `resultados_auditoria/comparativa_rendimiento.csv`.
-- **Opción 3 (Greedy / Voraz - Auditoría):** ejecuta la aproximación voraz y registra la salida en `resultados_auditoria/entrada_G3_greedy.json` y en `resultados_auditoria/comparativa_rendimiento.csv`.
-
-Para imprimir tambien la traza completa de la Parte 1:
+La CLI emite **únicamente JSON válido por `stdout`** y escribe los eventos de log en `stderr`. Si no se pasa ruta de escenario, usa por defecto `data/entrada_G3_mochila_20_nodos.json`.
 
 ```bash
-python src/main.py --full-output
+# Parte 1: Aceleración óptima bajo presupuesto (modo por defecto)
+python src/main.py data/entrada_G3_mochila_20_nodos.json
+
+# Parte 2: Cobertura mínima de auditoría (greedy, fuerza bruta o comparativa H(d)/H(r))
+python src/main.py --mode auditoria-greedy data/entrada_G3_mochila_20_nodos.json
+python src/main.py --mode auditoria-fuerza-bruta data/entrada_G3_mochila_20_nodos.json
+python src/main.py --mode auditoria data/entrada_G3_mochila_20_nodos.json
+
+# Ejecutar Parte 1 + Parte 2, activar traza completa y exportar evidencias a resultados/
+python src/main.py --mode todo --trace --save-results resultados data/entrada_G3_mochila_20_nodos.json
+
+# Incluir también la traza completa y dp_last_row dentro del JSON en stdout
+python src/main.py --mode todo --full-output data/entrada_G3_mochila_20_nodos.json
+
+# Menú interactivo opcional
+python src/main.py --interactive data/entrada_G3_mochila_20_nodos.json
 ```
+
+---
 
 ## Logging
 
-Cada ejecución escribe un archivo histórico en `logs/DD_MM_YYYY/HHhrs/ruta_optima.log` y sobrescribe `logs/last_ruta_optima.log` con la ejecución más reciente. La consola muestra eventos `INFO` con color cuando `colorama` está instalada; el archivo conserva también los estados `DEBUG` de la tabla DP.
-
-Para usar otro directorio de logs:
+Cada ejecución genera un archivo histórico único con marca de tiempo (`logs/DD_MM_YYYY/HHhrs/ruta_optima_<YYYYMMDD_HHMMSS_ffffff>.log`) sin sobrescribir corridas previas, y actualiza `logs/last_ruta_optima.log`. El nivel por defecto es `INFO`; para registrar estados `DEBUG` por celda DP en los archivos, usar `--trace` o `--full-output`. Para cambiar el directorio de logs:
 
 ```bash
-python src/main.py --log-dir resultados/logs
+python src/main.py --log-dir mis_logs data/entrada_G3_mochila_20_nodos.json
 ```
 
-Los logs se guardan en `logs/DD_MM_YYYY/HHhrs/ruta_optima.log` y en `logs/last_ruta_optima.log`. La consola muestra eventos con color cuando `colorama` esta disponible; los archivos permanecen sin colores.
+---
 
-## Análisis técnico
+## Documentación técnica y evidencias oficiales (`resultados/`)
 
-La formalización, reducción de NP-dureza, recurrencia y análisis de complejidad están documentados en `formalizacion_mochila` (Parte 1) y `formalizacion_set_cover` (Parte 2). La arquitectura y el funcionamiento interno están descritos en `MANUAL_TECNICO`.
+- **Informe técnico unificado:** [docs/INFORME_UNIFICADO_G3.md](docs/INFORME_UNIFICADO_G3.md) (formalización matemática de ambas partes, pruebas de pertenencia a NP y NP-dureza desde Mochila 0/1 y Vertex Cover, deducción de complejidad, cota $H(d) \leq H_r$ y validación experimental completa).
+- **Manual técnico:** [docs/MANUAL_TECNICO.md](docs/MANUAL_TECNICO.md).
+- **Evaluación de primera entrega:** [docs/Feedback.md](docs/Feedback.md).
 
-## Entrada oficial de G3
+Evidencias persistidas sobre `data/entrada_G3_mochila_20_nodos.json` en `resultados/`:
 
-La entrada oficial `data/entrada_G3_mochila_20_nodos.json` contiene datos para las dos capacidades del Subproyecto 3:
-- **Parte 1 (Aceleración):** consume `parametros.presupuesto_aceleracion_B` y los atributos de duración, costo y reducción de cada objeto en `etapas`.
-- **Parte 2 (Auditoría):** consume `categorias_riesgo` y `riesgos_cubiertos_auditoria_completa` de cada etapa, guardando automáticamente las métricas y selecciones en `resultados_auditoria/`.
-
-```bash
-python src/main.py data/entrada_G3_mochila_20_nodos.json > resultados/entrada_G3_aceleracion.json
-```
-
-La logica no necesita editarse para otros casos con el mismo formato y la salida se puede conservar como evidencia.
+| Artefacto | Contenido |
+|---|---|
+| `resultados/entrada_G3_aceleracion.json` | Resumen Parte 1 (`501 -> 446`, reducción `55`, costo `72`, etapas `E02, E03, E04, E06, E08, E12`), tiempo y `dp_last_row` |
+| `resultados/entrada_G3_aceleracion_traza.json` | Traza completa de los `1460` estados `DP[i][b]` (`20 × 73`) |
+| `resultados/entrada_G3_auditoria_greedy.json` | Cobertura voraz (`E01, E16, E06, E03`), tiempo y traza paso a paso (`4+4+3+1`) |
+| `resultados/entrada_G3_auditoria_fuerza_bruta.json` | Cobertura óptima exacta (`E01, E03, E05, E10`), tiempo y `1524` combinaciones evaluadas |
+| `resultados/entrada_G3_auditoria_comparativa.json` | Comparativa Greedy vs. Exacto y verificación de cotas `H(4)=2.083333` y `H(12)=3.103211` |
+| `resultados/comparativa_rendimiento.csv` | Tabla consolidada de tiempos y valores obtenidos para Parte 1 y Parte 2 |
