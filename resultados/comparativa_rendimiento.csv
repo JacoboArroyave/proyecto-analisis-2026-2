@@ -1,4 +1,12 @@
 instancia,parte,algoritmo,tiempo_ms,valor_obtenido,metrica
-entrada_G3,parte_1_aceleracion,dp_mochila_01,57.36,55,reduccion_maxima
-entrada_G3,parte_2_auditoria,greedy,0.088427,4,etapas_auditadas
-entrada_G3,parte_2_auditoria,fuerza_bruta,1.062919,4,etapas_auditadas
+entrada_G3,parte_1_aceleracion,dp_mochila_01,49.095,55,reduccion_maxima
+entrada_G3,parte_2_auditoria,greedy,0.077927,4,etapas_auditadas
+entrada_G3,parte_2_auditoria,fuerza_bruta,0.78868,4,etapas_auditadas
+entrada_G3,variante_1_auditoria_ponderada,weighted_greedy,0.125357,26,costo_auditoria
+entrada_G3,variante_1_auditoria_ponderada,weighted_fuerza_bruta,14.434301,24,costo_auditoria
+entrada_G3,variante_2_presupuesto_conjunto,conjunto_exacto,47.273447,58,reduccion_tiempo
+entrada_G3,variante_2_presupuesto_conjunto,conjunto_aproximado,47.273447,56,reduccion_tiempo
+entrada_G3,variante_3_dag,dag_exacto,157.047298,446,makespan_final
+entrada_G3,variante_3_dag,dag_heuristica,0.20138,446,makespan_final
+ejemplo_dag,variante_3_dag,dag_exacto,0.067628,17,makespan_final
+ejemplo_dag,variante_3_dag,dag_heuristica,0.024316,22,makespan_final

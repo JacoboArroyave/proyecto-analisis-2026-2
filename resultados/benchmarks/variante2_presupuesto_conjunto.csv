@@ -1,0 +1,13 @@
+experimento,n,r,B_conjunto,tiempo_ms_media,tiempo_ms_std,costo_aud_exacto,costo_aud_voraz,sobrecosto_auditoria,reduccion_exacta,reduccion_aprox,perdida_reduccion,penalizacion_duracion,cota_H_d
+barrido_B_oficial,20,12,35,14.567299,0.227652,24,26,2,8,7,1,1,2.083333
+barrido_B_oficial,20,12,50,14.578658,0.328281,24,26,2,20,18,2,2,2.083333
+barrido_B_oficial,20,12,75,14.607994,0.106001,24,26,2,39,37,2,2,2.083333
+barrido_B_oficial,20,12,100,14.63467,0.04388,24,26,2,58,56,2,2,2.083333
+barrido_B_oficial,20,12,125,14.702496,0.048125,24,26,2,76,75,1,1,2.083333
+barrido_B_oficial,20,12,150,14.795039,0.145324,24,26,2,95,93,2,2,2.083333
+sintetico_varia_n,8,10,72,0.259612,0.047215,32,33,1,25,23,2,2,2.083333
+sintetico_varia_n,10,10,80,0.213178,0.005461,24,27,3,32,30,2,2,2.083333
+sintetico_varia_n,12,10,88,0.621298,0.039866,29,31,2,84,84,0,0,2.083333
+sintetico_varia_n,14,10,96,0.333791,0.038904,26,26,0,80,80,0,0,2.083333
+sintetico_varia_n,16,10,104,1.423399,0.023756,16,18,2,118,118,0,0,2.083333
+sintetico_varia_n,18,10,112,2.131123,0.023725,15,15,0,83,83,0,0,2.083333

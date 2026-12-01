@@ -35,7 +35,7 @@
       "R12"
     ],
     "uncovered_risks": [],
-    "execution_time_ms": 0.088427,
+    "execution_time_ms": 0.077927,
     "combinations_evaluated": 0,
     "trace": [
       {
@@ -110,7 +110,7 @@
       "R12"
     ],
     "uncovered_risks": [],
-    "execution_time_ms": 1.062919,
+    "execution_time_ms": 0.78868,
     "combinations_evaluated": 1524,
     "trace": []
   }

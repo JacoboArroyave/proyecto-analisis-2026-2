@@ -1,0 +1,75 @@
+{
+  "instancia": "ejemplo_dag",
+  "archivo_fuente": "ejemplo_dag_contraejemplo.json",
+  "scenario": "ejemplo_dag_contraejemplo.json",
+  "stage_count": 4,
+  "edge_count": 4,
+  "budget": 6,
+  "exact": {
+    "algorithm": "dag_exacto",
+    "base_makespan": 22,
+    "final_makespan": 17,
+    "makespan_reduction": 5,
+    "budget": 6,
+    "total_cost": 6,
+    "accelerated_stages": [
+      "S"
+    ],
+    "base_critical_path": [
+      "S",
+      "A",
+      "T"
+    ],
+    "final_critical_path": [
+      "S",
+      "A",
+      "T"
+    ],
+    "execution_time_ms": 0.067628,
+    "subsets_evaluated": 4,
+    "trace": []
+  },
+  "heuristic": {
+    "algorithm": "dag_heuristica",
+    "base_makespan": 22,
+    "final_makespan": 22,
+    "makespan_reduction": 0,
+    "budget": 6,
+    "total_cost": 4,
+    "accelerated_stages": [
+      "A"
+    ],
+    "base_critical_path": [
+      "S",
+      "A",
+      "T"
+    ],
+    "final_critical_path": [
+      "S",
+      "B",
+      "T"
+    ],
+    "execution_time_ms": 0.024316,
+    "subsets_evaluated": 0,
+    "trace": [
+      {
+        "step": 1,
+        "selected_stage": "A",
+        "cost": 4,
+        "reduction": 4,
+        "ratio_d_over_c": 1.0,
+        "remaining_budget": 2,
+        "makespan_before": 22,
+        "makespan_after": 22,
+        "critical_path_before": [
+          "S",
+          "A",
+          "T"
+        ]
+      }
+    ]
+  },
+  "makespan_gap": 5,
+  "reduction_gap": 5,
+  "heuristic_is_optimal": false
+}

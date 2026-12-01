@@ -1,0 +1,213 @@
+{
+  "instancia": "entrada_G3",
+  "archivo_fuente": "entrada_G3_mochila_20_nodos.json",
+  "scenario": "entrada_G3_mochila_20_nodos.json",
+  "universe_size": 12,
+  "candidate_stages": 20,
+  "candidate_options": 35,
+  "max_coverage_per_option_d": 4,
+  "harmonic_bound_H_d": 2.083333,
+  "harmonic_bound_H_r": 3.103211,
+  "cost_ratio": 1.083333,
+  "cost_excess": 2,
+  "respects_harmonic_bound": true,
+  "greedy": {
+    "algorithm": "weighted_greedy",
+    "feasible": true,
+    "selected_options": [
+      {
+        "stage_id": "E01",
+        "variation_id": "completa",
+        "cost": 6,
+        "covered_risks": [
+          "R01",
+          "R02",
+          "R03",
+          "R10"
+        ]
+      },
+      {
+        "stage_id": "E16",
+        "variation_id": "completa",
+        "cost": 7,
+        "covered_risks": [
+          "R04",
+          "R05",
+          "R09",
+          "R12"
+        ]
+      },
+      {
+        "stage_id": "E06",
+        "variation_id": "completa",
+        "cost": 8,
+        "covered_risks": [
+          "R02",
+          "R07",
+          "R08",
+          "R11"
+        ]
+      },
+      {
+        "stage_id": "E03",
+        "variation_id": "parcial",
+        "cost": 5,
+        "covered_risks": [
+          "R01",
+          "R06"
+        ]
+      }
+    ],
+    "total_cost": 26,
+    "selected_count": 4,
+    "universe_size": 12,
+    "covered_risks": [
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12"
+    ],
+    "uncovered_risks": [],
+    "execution_time_ms": 0.125357,
+    "nodes_evaluated": 0,
+    "trace": [
+      {
+        "step": 1,
+        "action": "select",
+        "stage_id": "E01",
+        "variation_id": "completa",
+        "marginal_cost": 6,
+        "newly_covered": [
+          "R01",
+          "R02",
+          "R03",
+          "R10"
+        ],
+        "cost_per_new_risk": 1.5,
+        "cumulative_cost": 6,
+        "remaining_count": 8
+      },
+      {
+        "step": 2,
+        "action": "select",
+        "stage_id": "E16",
+        "variation_id": "completa",
+        "marginal_cost": 7,
+        "newly_covered": [
+          "R04",
+          "R05",
+          "R09",
+          "R12"
+        ],
+        "cost_per_new_risk": 1.75,
+        "cumulative_cost": 13,
+        "remaining_count": 4
+      },
+      {
+        "step": 3,
+        "action": "select",
+        "stage_id": "E06",
+        "variation_id": "completa",
+        "marginal_cost": 8,
+        "newly_covered": [
+          "R07",
+          "R08",
+          "R11"
+        ],
+        "cost_per_new_risk": 2.666667,
+        "cumulative_cost": 21,
+        "remaining_count": 1
+      },
+      {
+        "step": 4,
+        "action": "select",
+        "stage_id": "E03",
+        "variation_id": "parcial",
+        "marginal_cost": 5,
+        "newly_covered": [
+          "R06"
+        ],
+        "cost_per_new_risk": 5.0,
+        "cumulative_cost": 26,
+        "remaining_count": 0
+      }
+    ]
+  },
+  "exact": {
+    "algorithm": "weighted_fuerza_bruta",
+    "feasible": true,
+    "selected_options": [
+      {
+        "stage_id": "E01",
+        "variation_id": "parcial",
+        "cost": 3,
+        "covered_risks": [
+          "R01",
+          "R02"
+        ]
+      },
+      {
+        "stage_id": "E18",
+        "variation_id": "completa",
+        "cost": 6,
+        "covered_risks": [
+          "R01",
+          "R08",
+          "R11",
+          "R12"
+        ]
+      },
+      {
+        "stage_id": "E19",
+        "variation_id": "completa",
+        "cost": 7,
+        "covered_risks": [
+          "R03",
+          "R04",
+          "R05",
+          "R07"
+        ]
+      },
+      {
+        "stage_id": "E20",
+        "variation_id": "completa",
+        "cost": 8,
+        "covered_risks": [
+          "R06",
+          "R09",
+          "R10",
+          "R11"
+        ]
+      }
+    ],
+    "total_cost": 24,
+    "selected_count": 4,
+    "universe_size": 12,
+    "covered_risks": [
+      "R01",
+      "R02",
+      "R03",
+      "R04",
+      "R05",
+      "R06",
+      "R07",
+      "R08",
+      "R09",
+      "R10",
+      "R11",
+      "R12"
+    ],
+    "uncovered_risks": [],
+    "execution_time_ms": 14.434301,
+    "nodes_evaluated": 55281,
+    "trace": []
+  }
+}
