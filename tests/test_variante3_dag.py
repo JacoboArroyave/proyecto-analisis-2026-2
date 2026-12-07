@@ -275,3 +275,24 @@ def test_cli_variants_emit_strict_json_and_export_results(
         assert "variante_2_presupuesto_conjunto" in payload
         assert "variante_3_dag" in payload
         assert (save_dir / "comparativa_rendimiento.csv").exists()
+
+
+def test_dag_heuristic_individual_rules_respect_budget_and_makespan(
+    project_root: Path,
+) -> None:
+    scenario = JsonScenarioReader().read(project_root / "data" / "variante_3.json")
+    solver = DagHeuristicAccelerationSolver()
+
+    base = solver.solve(scenario.stages, scenario.flow, scenario.budget)
+    r1 = solver.solve(scenario.stages, scenario.flow, scenario.budget, rule=1)
+    r2 = solver.solve(scenario.stages, scenario.flow, scenario.budget, rule=2)
+    r3 = solver.solve(scenario.stages, scenario.flow, scenario.budget, rule=3)
+
+    assert r1.final_makespan <= base.final_makespan
+    assert r2.final_makespan <= base.final_makespan
+    for res in (r1, r2, r3):
+        assert res.total_cost <= scenario.budget
+        cp = DagCriticalPathCalculator.compute(
+            scenario.stages, scenario.flow, accelerated=frozenset(res.accelerated_stages)
+        )
+        assert cp.makespan == res.final_makespan
