@@ -1,8 +1,52 @@
+<div class="cover-page" align="center" style="padding: 90px 24px 60px 24px; text-align: center;">
+
+<p style="font-size: 13pt; letter-spacing: 1.5px; text-transform: uppercase; color: #334155; margin-bottom: 6px;">
+  <strong>Universidad de Caldas</strong>
+</p>
+<p style="font-size: 11.5pt; color: #475569; margin-top: 0; margin-bottom: 48px;">
+  Facultad de Inteligencia Artificial e Ingenierías
+</p>
+
+<hr style="width: 60%; border: 0; border-top: 2px solid #1e3a8a; margin: 0 auto 36px auto;" />
+
+<h1 style="font-size: 24pt; color: #0f172a; margin-bottom: 14px; border: none;">
+  Manual Técnico
+</h1>
+<p style="font-size: 12pt; color: #1e293b; margin-top: 0; margin-bottom: 48px;">
+  Subproyecto 3 (Grupo 3): Ruta crítica con aceleración bajo presupuesto y cobertura mínima de auditoría
+</p>
+
+<hr style="width: 60%; border: 0; border-top: 1px solid #cbd5e1; margin: 0 auto 42px auto;" />
+
+<p style="font-size: 11.5pt; color: #0f172a; margin-bottom: 6px;"><strong>Integrantes</strong></p>
+<p style="font-size: 11.5pt; color: #334155; margin-top: 0; margin-bottom: 28px;">
+  Jacobo Arroyave Ortiz<br/>
+  Camilo Niño Gálvez
+</p>
+
+<p style="font-size: 11pt; color: #0f172a; margin-bottom: 4px;"><strong>Asignatura</strong></p>
+<p style="font-size: 11pt; color: #334155; margin-top: 0; margin-bottom: 22px;">
+  Análisis y Diseño de Algoritmos (ADAG 2026-B)
+</p>
+
+<p style="font-size: 11pt; color: #0f172a; margin-bottom: 4px;"><strong>Docente</strong></p>
+<p style="font-size: 11pt; color: #334155; margin-top: 0; margin-bottom: 44px;">
+  Doc. Luz Enith Guerrero Mendieta
+</p>
+
+<p style="font-size: 10.5pt; color: #64748b; margin-top: 32px;">
+  Manizales, Caldas — Diciembre 07, 2026
+</p>
+
+</div>
+
+<div style="page-break-after: always;"></div>
+
 # MANUAL TÉCNICO OFICIAL
 
 ## Subproyecto 3 (Grupo 3): Ruta crítica con aceleración bajo presupuesto y cobertura mínima de auditoría
 
-**Alcance actual:** Implementación modular unificada de las dos partes base (**Parte I:** aceleración óptima bajo presupuesto vía DP Mochila 0/1; **Parte II:** cobertura mínima de auditoría exacta y voraz con cota armónica) y de las **tres variantes obligatorias de la Sección 4.4** (**Variante 1:** cobertura ponderada por costo; **Variante 2:** presupuesto conjunto aceleración + auditoría; **Variante 3:** etapas en paralelo sobre DAG), junto con batería de **67 pruebas `pytest`**, **5 CSVs de benchmark** y **6 gráficas PNG**.  
+**Alcance actual:** Implementación modular unificada de las dos partes base (**Parte I:** aceleración óptima bajo presupuesto vía DP Mochila 0/1; **Parte II:** cobertura mínima de auditoría exacta y voraz con cota armónica) y de las **tres variantes obligatorias de la Sección 4.4** (**Variante 1:** cobertura ponderada por costo; **Variante 2:** presupuesto conjunto aceleración + auditoría; **Variante 3:** etapas en paralelo sobre DAG), junto con batería de **69 pruebas `pytest`**, **5 CSVs de benchmark** y **6 gráficas PNG**.  
 **Versión del proyecto:** `0.1.0` (`ruta-optima-grupo3`)  
 **Lenguaje:** Python `>= 3.10`  
 **Entrada oficial:** [`data/entrada_G3_mochila_20_nodos.json`](../data/entrada_G3_mochila_20_nodos.json)
@@ -20,57 +64,27 @@ El código fuente en `src/` sigue **Clean Architecture** y los cinco principios 
 - **Sustitución de Liskov (LSP) y Segregación de Interfaces (ISP):** interfaces `Protocol` pequeñas y específicas permiten intercambiar implementaciones exactas, voraces y heurísticas de forma transparente en tiempo de composición.
 - **Inversión de Dependencias (DIP):** `ScenarioRunner`, `OptimizeJointBudget`, `AuditComparator`, `WeightedAuditComparator` y `DagAccelerationComparator` dependen exclusivamente de abstracciones (`Protocol`); únicamente `src/main.py` actúa como raíz de composición instanciando adaptadores concretos.
 
-### 1.2 Diagrama de dependencias (estrictamente acíclico)
+### 1.2 Arquitectura por capas y dependencias acíclicas
 
-```mermaid
-flowchart TD
-    Main["Raíz de composición\nsrc/main.py"] --> Infra["Infraestructura\nJsonScenarioReader / FileResultExporter / SafeLogger"]
-    Main --> Runner["Aplicación\nScenarioRunner"]
-    Main --> BaseApp["Casos de uso\nOptimizeAcceleration / OptimizeJointBudget"]
-    Main --> DagApp["Aplicación DAG\nDagExactAccelerationSolver / DagHeuristicAccelerationSolver / DagAccelerationComparator"]
-    Main --> AudSolvers["Solvers Auditoría\nGreedyAuditSolver / BruteForceAuditSolver / WeightedGreedyAuditSolver / WeightedBruteForceAuditSolver"]
-
-    Infra --> Ports["Puertos (ruta_optima.application.ports)\nScenarioReader / ResultExporter / LoggerPort / AccelerationSolver / JointBudgetSolver / DagAccelerationSolver"]
-    Runner --> Ports
-    BaseApp --> Ports
-    BaseApp --> AudPorts["Puertos (auditoria.ports)\nAuditCoverSolver / WeightedAuditSolver"]
-    DagApp --> DagCalc["DagCriticalPathCalculator"]
-    DagApp --> Ports
-
-    AudSolvers --> AudSvc["Servicios Auditoría\nFeasibilityChecker / WeightedFeasibilityChecker"]
-    AudSolvers --> AudPorts
-    Runner --> AudComparators["Comparadores Auditoría\nAuditComparator / WeightedAuditComparator"]
-    AudComparators --> AudPorts
-
-    Ports --> DomRO["Dominio Inmutable\nruta_optima.domain"]
-    DagCalc --> DomRO
-    AudPorts --> DomAud["Dominio Inmutable\nauditoria.domain"]
-    AudSvc --> DomAud
-```
-
-> **Invariante arquitectónica:** el paquete `src/auditoria/` tiene **cero importaciones** de `ruta_optima`, garantizando que no existan dependencias circulares entre ambos módulos. Los puertos de auditoría viven en `auditoria.ports` y son re-exportados desde `ruta_optima.application.ports`.
-
-### 1.3 Arquitectura por capas
-
-La dependencia fluye de izquierda a derecha (de afuera hacia adentro): cada capa conoce solo a las capas a su derecha y el dominio no depende de nada. La infraestructura implementa los puertos que define la aplicación (inversión de dependencias).
+La dependencia fluye de afuera hacia adentro: cada capa conoce solo a las capas a su derecha y el dominio no depende de nada. La infraestructura implementa los puertos definidos por la aplicación (inversión de dependencias).
 
 ```mermaid
 flowchart LR
-    subgraph L1["CAPA 1<br/>PRESENTACIÓN"]
-        CLI["main.py<br/>CLI y raíz de<br/>composición"]
+    subgraph L1["CAPA 1 · PRESENTACIÓN"]
+        CLI["main.py<br/>CLI y raíz de composición"]
     end
     subgraph L2["CAPA 2 · APLICACIÓN"]
         RUN["ScenarioRunner"]
         UC["OptimizeAcceleration<br/>OptimizeJointBudget"]
         DAGAPP["Solvers y comparador DAG<br/>DagCriticalPathCalculator"]
-        PORTS["PUERTOS (Protocol)<br/>ScenarioReader · ResultExporter<br/>LoggerPort · AccelerationSolver<br/>JointBudgetSolver<br/>DagAccelerationSolver"]
+        PORTS["PUERTOS (Protocol)<br/>ScenarioReader · ResultExporter<br/>LoggerPort · AccelerationSolver<br/>JointBudgetSolver · DagAccelerationSolver"]
     end
-    subgraph L3["CAPA 3 · AUDITORÍA<br/>(algoritmos puros)"]
+    subgraph L3["CAPA 3 · AUDITORÍA (algoritmos puros)"]
         SVC["Checkers y comparadores"]
-        SOLV["Greedy · BruteForce<br/>WeightedGreedy<br/>WeightedBruteForce"]
+        SOLV["Greedy · BruteForce<br/>WeightedGreedy · WeightedBruteForce"]
         APORTS["AuditCoverSolver<br/>WeightedAuditSolver"]
     end
-    subgraph L4["CAPA 4 · DOMINIO<br/>(entidades inmutables)"]
+    subgraph L4["CAPA 4 · DOMINIO (inmutable)"]
         DOM1["ruta_optima.domain<br/>Stage · AccelerationScenario<br/>FlowEdge · Resultados"]
         DOM2["auditoria.domain<br/>WeightedAuditOption<br/>Resultados de cobertura"]
     end
@@ -92,238 +106,7 @@ flowchart LR
     INF -. "implementa" .-> PORTS
 ```
 
-> El paquete `auditoria` (capa 3 y su dominio) no importa nada de `ruta_optima`: ambos dominios son independientes entre sí y el grafo de dependencias es acíclico.
-
-### 1.4 Diagramas de clases por capa
-
-#### 1.4.1 Puertos (capa de aplicación) e infraestructura
-
-```mermaid
-classDiagram
-    direction LR
-    class ScenarioReader {
-        <<Protocol>>
-        +read(source) AccelerationScenario
-    }
-    class ResultExporter {
-        <<Protocol>>
-        +export_acceleration()
-        +export_audit()
-        +export_weighted_audit_comparison()
-        +export_joint_budget()
-        +export_dag_comparison()
-    }
-    class LoggerPort {
-        <<Protocol>>
-        +info(message)
-        +debug(message)
-    }
-    class JsonScenarioReader
-    class FileResultExporter
-    class SafeLogger
-    class ScenarioRunner {
-        +load_scenario(source)
-        +run(source, mode)
-        +run_scenario(scenario, mode)
-    }
-
-    ScenarioReader <|.. JsonScenarioReader : implementa
-    ResultExporter <|.. FileResultExporter : implementa
-    LoggerPort <|.. SafeLogger : implementa
-    ScenarioRunner --> ScenarioReader : usa
-    ScenarioRunner --> ResultExporter : usa
-    ScenarioRunner --> LoggerPort : usa
-```
-
-#### 1.4.2 Casos de uso de aceleración (Parte 1 y Variante 2)
-
-```mermaid
-classDiagram
-    direction LR
-    class AccelerationSolver {
-        <<Protocol>>
-        +execute(stages, budget, record_trace) AccelerationResult
-    }
-    class JointBudgetSolver {
-        <<Protocol>>
-        +execute(scenario, options, joint_budget) JointBudgetResult
-    }
-    class OptimizeAcceleration {
-        DP mochila 0/1 O(n·B)
-        +execute(stages, budget, record_trace)
-    }
-    class OptimizeJointBudget {
-        exacta B-a* y aproximada dp_last_row
-        +execute(scenario, options, joint_budget)
-    }
-    class WeightedAuditSolver {
-        <<Protocol>>
-    }
-    class ScenarioRunner
-
-    AccelerationSolver <|.. OptimizeAcceleration : implementa
-    JointBudgetSolver <|.. OptimizeJointBudget : implementa
-    OptimizeJointBudget --> AccelerationSolver : reutiliza dp_last_row
-    OptimizeJointBudget --> WeightedAuditSolver : exacto y voraz
-    ScenarioRunner --> AccelerationSolver
-    ScenarioRunner --> JointBudgetSolver
-```
-
-#### 1.4.3 Aceleración en DAG (Variante 3)
-
-```mermaid
-classDiagram
-    direction LR
-    class DagAccelerationSolver {
-        <<Protocol>>
-        +name str
-        +solve(stages, flow, budget, record_trace)
-    }
-    class DagExactAccelerationSolver {
-        enumeración O(2^n (n+m))
-    }
-    class DagHeuristicAccelerationSolver {
-        iterativa O(n (n+m))
-    }
-    class DagCriticalPathCalculator {
-        Kahn + DP O(n+m)
-        +topological_sort(stages, flow)
-        +compute(stages, flow, accelerated)
-    }
-    class DagAccelerationComparator {
-        +compare(stages, flow, budget)
-    }
-    class ScenarioRunner
-
-    DagAccelerationSolver <|.. DagExactAccelerationSolver : implementa
-    DagAccelerationSolver <|.. DagHeuristicAccelerationSolver : implementa
-    DagExactAccelerationSolver --> DagCriticalPathCalculator
-    DagHeuristicAccelerationSolver --> DagCriticalPathCalculator
-    DagAccelerationComparator --> DagAccelerationSolver : exacto vs heurística
-    ScenarioRunner --> DagAccelerationComparator
-```
-
-#### 1.4.4 Módulo de auditoría (Parte 2 y Variante 1)
-
-```mermaid
-classDiagram
-    direction LR
-    class AuditCoverSolver {
-        <<Protocol>>
-        +solve(universe, interactions, record_trace)
-    }
-    class WeightedAuditSolver {
-        <<Protocol>>
-        +solve(universe, options, record_trace)
-    }
-    class GreedyAuditSolver
-    class BruteForceAuditSolver
-    class WeightedGreedyAuditSolver
-    class WeightedBruteForceAuditSolver
-    class FeasibilityChecker {
-        +normalize()
-        +check()
-    }
-    class WeightedFeasibilityChecker {
-        +group_by_stage()
-        +check()
-    }
-    class AuditComparator {
-        +compare()
-    }
-    class WeightedAuditComparator {
-        +compare()
-    }
-
-    AuditCoverSolver <|.. GreedyAuditSolver : implementa
-    AuditCoverSolver <|.. BruteForceAuditSolver : implementa
-    WeightedAuditSolver <|.. WeightedGreedyAuditSolver : implementa
-    WeightedAuditSolver <|.. WeightedBruteForceAuditSolver : implementa
-    GreedyAuditSolver --> FeasibilityChecker
-    BruteForceAuditSolver --> FeasibilityChecker
-    WeightedGreedyAuditSolver --> WeightedFeasibilityChecker
-    WeightedBruteForceAuditSolver --> WeightedFeasibilityChecker
-    AuditComparator --> AuditCoverSolver : voraz vs exacto
-    WeightedAuditComparator --> WeightedAuditSolver : voraz vs exacto
-```
-
-#### 1.4.5 Dominio (entidades inmutables)
-
-```mermaid
-classDiagram
-    direction LR
-    class AccelerationScenario {
-        <<dataclass>>
-        stages
-        budget
-        joint_budget
-        flow
-        risk_categories
-    }
-    class Stage {
-        <<dataclass>>
-        name
-        duration
-        cost
-        reduction
-        audit_variations
-    }
-    class AuditVariation {
-        <<dataclass>>
-        id
-        cost
-        covered_risks
-    }
-    class FlowEdge {
-        <<dataclass>>
-        source
-        target
-    }
-    class RiskCategory {
-        <<dataclass>>
-        id
-        name
-        importance
-    }
-    class AccelerationResult {
-        <<dataclass>>
-        total_reduction
-        accelerated_stages
-        dp_last_row
-    }
-    class JointBudgetResult {
-        <<dataclass>>
-        exact
-        approximate
-        reduction_loss
-    }
-    class DagAccelerationResult {
-        <<dataclass>>
-        final_makespan
-        accelerated_stages
-        critical_path
-    }
-    class WeightedAuditOption {
-        <<dataclass>>
-        stage_id
-        variation_id
-        cost
-        covered_risks
-    }
-    class WeightedAuditResult {
-        <<dataclass>>
-        selected_options
-        total_cost
-    }
-
-    AccelerationScenario o-- Stage
-    AccelerationScenario o-- FlowEdge
-    AccelerationScenario o-- RiskCategory
-    Stage o-- AuditVariation
-    AuditVariation ..> WeightedAuditOption : se convierte en
-    WeightedAuditResult o-- WeightedAuditOption
-    JointBudgetResult ..> AccelerationResult : usa dp_last_row
-```
+> **Invariante arquitectónica:** el paquete `src/auditoria/` tiene **cero importaciones** de `ruta_optima`, garantizando un grafo de dependencias estrictamente acíclico. El detalle completo de entidades y los 8 contratos `Protocol` se documenta en la Sección 3.
 
 ---
 
@@ -514,7 +297,7 @@ Proyecto/
 [`src/ruta_optima/infrastructure/json_scenario_reader.py`](../src/ruta_optima/infrastructure/json_scenario_reader.py) soporta dos formatos sin duplicar entidades:
 
 1. **Esquema oficial ADAG G3 (`parametros`, `flujo`, `categorias_riesgo`, `etapas`):**
-   - `parametros`: lee `presupuesto_aceleracion_B`, `presupuesto_conjunto_aceleracion_y_auditoria` y valida `numero_etapas` / `numero_categorias_riesgo` cuando están presentes.
+   - `parametros`: lee `presupuesto_aceleracion_B` (opcional si existe `presupuesto_conjunto_aceleracion_y_auditoria`, asumiendo `0`), `presupuesto_conjunto_aceleracion_y_auditoria` y valida `numero_etapas` / `numero_categorias_riesgo` cuando están presentes.
    - `flujo`: lista de `{ "origen": "...", "destino": "..." }` convertida en `tuple[FlowEdge, ...]`.
    - `categorias_riesgo`: lista de `{ "id": "...", "categoria": "...", "importancia": ... }` convertida en `tuple[RiskCategory, ...]`.
    - `etapas`: lista con `id`, `duracion_normal`, `costo_aceleracion`, `reduccion_tiempo_si_acelera`, `riesgos_cubiertos_auditoria_completa` y `variaciones_auditoria` (`id`, `costo`, `riesgos_cubiertos`).
@@ -542,9 +325,9 @@ En modo no interactivo, `src/main.py` emite exclusivamente **JSON estricto RFC 8
 - **Variante 1 (`WeightedFeasibilityChecker`, `WeightedGreedyAuditSolver`, `WeightedBruteForceAuditSolver`, `WeightedAuditComparator`):** modela a lo sumo una variación por etapa sobre `variaciones_auditoria`; el voraz soporta transición incremental `upgrade` (`parcial -> completa`) pagando $\Delta a = \max(0, a_{\text{completa}} - a_{\text{parcial}})$ para conservar el teorema de Chvátal ($H(d)$); el exacto usa DFS por etapa con máscaras de bits y doble poda por costo y sufijo cubrible. Si una etapa no declara `variaciones_auditoria`, `ScenarioRunner` construye una opción de respaldo unitaria con `complete_audit_risks` (solo cuando dicho conjunto es no vacío) para preservar interoperabilidad.
 - **Variante 2 (`OptimizeJointBudget`):** exige `joint_budget` entero no negativo, resuelve cobertura ponderada óptima ($a^*$) y voraz ($a_{\text{voraz}}$), valida factibilidad si $a^* \leq B_{\text{conj}}$, ejecuta la DP exacta **una única vez** con $B_{\text{conj}} - a^*$ y consulta el desempeño aproximado directamente en `dp_last_row[B_conj - a_voraz]` en $O(1)$ (`used_dp_last_row_lookup = true`).
 - **Variante 3 (`src/ruta_optima/application/dag/`):**
-  - `DagCriticalPathCalculator`: algoritmo de Kahn + DP topológica en $\Theta(n + m)$ (falla explícitamente si detecta ciclos).
+  - `DagCriticalPathCalculator`: algoritmo de Kahn + DP topológica en $\Theta(n + m)$ con DP hacia atrás (`dist_from`) para elegir la **ruta crítica lexicográficamente menor** ante empates (falla explícitamente si detecta ciclos).
   - `DagExactAccelerationSolver`: enumera subconjuntos factibles por DFS con poda presupuestal sobre orden topológico precalculado en $O(2^n(n + m))$.
-  - `DagHeuristicAccelerationSolver`: recalcula la ruta crítica en cada paso acelerando la etapa crítica factible con mejor razón $d_i / c_i$ en $O(n(n + m))$.
+  - `DagHeuristicAccelerationSolver`: recalcula la ruta crítica en cada paso acelerando la etapa crítica factible con mejor razón exacta $d_i / c_i$ (`Fraction`, desempatando por mayor $d_i$ y luego menor índice) en $O(n(n + m))$.
 
 ### 5.1 Flujo general de una ejecución (CLI)
 
@@ -570,127 +353,6 @@ sequenceDiagram
     end
     R-->>M: dict serializable
     M-->>U: JSON estricto en stdout (logs en stderr)
-```
-
-### 5.2 Flujo de la Parte 1 — DP de Mochila 0/1
-
-```mermaid
-flowchart TD
-    A["Entrada: etapas (t, c, d) y presupuesto B"] --> B{"¿lista vacía?"}
-    B -- "sí" --> Z["Resultado vacío: dp_last_row = ceros"]
-    B -- "no" --> C["reductions = [0] * (B+1)<br/>choices = matriz n x (B+1) en False"]
-    C --> D["Para cada etapa i = 1..n"]
-    D --> E["previous = copia de reductions"]
-    E --> F["Para cada presupuesto b = 0..B"]
-    F --> G{"¿c_i ≤ b y<br/>previous[b-c_i] + d_i > previous[b]?"}
-    G -- "sí (take)" --> H["reductions[b] = previous[b-c_i] + d_i<br/>choices[i][b] = True"]
-    G -- "no (skip)" --> I["se conserva previous[b]"]
-    H --> J{"¿más b?"}
-    I --> J
-    J -- "sí" --> F
-    J -- "no" --> K{"¿más etapas?"}
-    K -- "sí" --> D
-    K -- "no" --> L["Backtracking desde (n, B):<br/>si choices[i][b] → tomar etapa y b -= c_i"]
-    L --> M["AccelerationResult:<br/>reducción, etapas, dp_last_row"]
-```
-
-### 5.3 Flujo de la Parte 2 — Cobertura de auditoría (voraz y fuerza bruta)
-
-```mermaid
-flowchart TD
-    A["Entrada: universo U e interacciones S_j"] --> B["FeasibilityChecker.normalize<br/>S_j ∩ U"]
-    B --> C{"¿∪ S_j = U?<br/>chequeo O(n·r)"}
-    C -- "no" --> X["Resultado infactible<br/>combinations_evaluated = 0"]
-    C -- "sí" --> D{"¿algoritmo?"}
-
-    D -- "Voraz" --> V1["restantes = U"]
-    V1 --> V2{"¿restantes vacío?"}
-    V2 -- "no" --> V3["Elegir la etapa no usada con<br/>mayor |S_j ∩ restantes|"]
-    V3 --> V4["Registrar paso en la traza<br/>restantes -= S_j"]
-    V4 --> V2
-    V2 -- "sí" --> R["AuditCoverResult"]
-
-    D -- "Fuerza bruta" --> F1["k = 1"]
-    F1 --> F2["Generar combinaciones de tamaño k<br/>(itertools.combinations)"]
-    F2 --> F3{"¿alguna cubre U?"}
-    F3 -- "sí" --> R
-    F3 -- "no" --> F4["k = k + 1"]
-    F4 --> F2
-
-    R --> CMP["AuditComparator: razón ρ = SOL/OPT<br/>verifica ρ ≤ H(d) ≤ H_r"]
-```
-
-### 5.4 Flujo de la Variante 1 — Cobertura ponderada
-
-```mermaid
-flowchart TD
-    A["Entrada: variaciones_auditoria de cada etapa<br/>→ WeightedAuditOption (etapa, variación, costo, riesgos)"] --> B["WeightedFeasibilityChecker.group_by_stage<br/>a lo sumo una variación por etapa"]
-    B --> C{"¿factible?"}
-    C -- "no" --> X["Resultado infactible"]
-    C -- "sí" --> D{"¿algoritmo?"}
-
-    D -- "Voraz ponderado" --> G1["restantes = U"]
-    G1 --> G2{"¿restantes vacío?"}
-    G2 -- "no" --> G3["Para cada opción con ganancia > 0:<br/>select (costo) o upgrade parcial→completa (Δcosto)"]
-    G3 --> G4["Elegir mínima razón Δcosto / nuevos_riesgos"]
-    G4 --> G5["Registrar paso: acción, costo marginal, acumulado"]
-    G5 --> G2
-    G2 -- "sí" --> R["WeightedAuditResult"]
-
-    D -- "Exacto (DFS con poda)" --> E1["Máscaras de bits por opción<br/>y cobertura sufijo"]
-    E1 --> E2["DFS por etapa: elegir una variación o saltar"]
-    E2 --> E3{"¿costo actual > mejor<br/>o sufijo no cubre U?"}
-    E3 -- "sí" --> E4["Podar rama"]
-    E3 -- "no" --> E5["Continuar / actualizar mejor solución"]
-    E4 --> E2
-    E5 --> R
-
-    R --> CMP["WeightedAuditComparator: sobrecosto y<br/>razón costo_voraz / costo_exacto ≤ H(d)"]
-```
-
-### 5.5 Flujo de la Variante 2 — Presupuesto conjunto
-
-```mermaid
-flowchart TD
-    A["Entrada: escenario con B_conj y opciones de auditoría"] --> B["Auditoría exacta ponderada → a*"]
-    A --> C["Auditoría voraz ponderada → a_voraz"]
-    B --> D{"¿a* ≤ B_conj?"}
-    D -- "no" --> X["Plan exacto infactible<br/>(infeasibility_reason)"]
-    D -- "sí" --> E["Presupuesto de aceleración exacto:<br/>B_conj − a*"]
-    E --> F["Ejecutar OptimizeAcceleration UNA vez<br/>con presupuesto B_conj − a*"]
-    F --> G["Reducción exacta = DP[n][B_conj − a*]<br/>y se guarda dp_last_row"]
-    C --> H["Presupuesto aproximado: B_conj − a_voraz"]
-    G --> I["Consulta O(1): dp_last_row[B_conj − a_voraz]<br/>(used_dp_last_row_lookup = true)"]
-    H --> I
-    I --> J["Sobrecosto Δa = a_voraz − a*<br/>Pérdida ΔD = DP[B_conj−a*] − DP[B_conj−a_voraz]"]
-    J --> K["JointBudgetResult"]
-```
-
-### 5.6 Flujo de la Variante 3 — DAG en paralelo
-
-```mermaid
-flowchart TD
-    A["Entrada: etapas, aristas del flujo y presupuesto B"] --> B["build_adjacency + algoritmo de Kahn"]
-    B --> C{"¿hay ciclo?"}
-    C -- "sí" --> X["ValueError: no es un DAG"]
-    C -- "no" --> D["DP sobre orden topológico:<br/>EF(u) = t_u + max EF(predecesores)"]
-    D --> E["Makespan base y ruta crítica  O(n + m)"]
-    E --> F{"¿solver?"}
-
-    F -- "Exacto" --> X1["DFS sobre subconjuntos con costo ≤ B"]
-    X1 --> X2["Para cada subconjunto:<br/>recalcular EF  O(n + m)"]
-    X2 --> X3["Quedarse con el menor makespan  O(2^n (n + m))"]
-
-    F -- "Heurística" --> H1["Ruta crítica vigente"]
-    H1 --> H2["Elegir etapa crítica factible<br/>con mayor razón d/c"]
-    H2 --> H3["Acelerarla, descontar costo y<br/>recalcular ruta crítica  O(n + m)"]
-    H3 --> H4{"¿queda etapa crítica factible?"}
-    H4 -- "sí" --> H1
-    H4 -- "no" --> H5["Fin  O(n (n + m))"]
-
-    X3 --> G["DagAccelerationComparator:<br/>makespan_gap = heurística − exacto"]
-    H5 --> G
-    G --> R["DagComparisonResult<br/>(contraejemplo: gap = 5)"]
 ```
 
 ---
@@ -733,7 +395,7 @@ flowchart TD
 
 ### 7.1 Suite unitaria y E2E (`pytest`)
 
-Configurada en [`pyproject.toml`](../pyproject.toml) con `pythonpath = ["src"]`. Contiene **67 pruebas** distribuidas en 7 archivos:
+Configurada en [`pyproject.toml`](../pyproject.toml) con `pythonpath = ["src"]`. Contiene **69 pruebas** distribuidas en 7 archivos:
 
 - [`tests/test_domain_invariants.py`](../tests/test_domain_invariants.py) (21 tests): invariantes $0 \leq d_i \leq t_i$, rechazo de booleanos/negativos, auto-bucles en `FlowEdge`, lectura oficial y simplificada en `JsonScenarioReader`.
 - [`tests/test_optimize_acceleration.py`](../tests/test_optimize_acceleration.py) (10 tests): listas vacías, presupuesto cero, costos cero, desempates deterministas, consistencia de `dp_last_row`, traza DP y resultado oficial `501 -> 446`.

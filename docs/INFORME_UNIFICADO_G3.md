@@ -1,7 +1,55 @@
+<div class="cover-page" align="center" style="padding: 90px 24px 60px 24px; text-align: center;">
+
+<p style="font-size: 13pt; letter-spacing: 1.5px; text-transform: uppercase; color: #334155; margin-bottom: 6px;">
+  <strong>Universidad de Caldas</strong>
+</p>
+<p style="font-size: 11.5pt; color: #475569; margin-top: 0; margin-bottom: 48px;">
+  Facultad de Inteligencia Artificial e Ingenierías
+</p>
+
+<hr style="width: 60%; border: 0; border-top: 2px solid #1e3a8a; margin: 0 auto 36px auto;" />
+
+<h1 style="font-size: 22pt; color: #0f172a; margin-bottom: 14px; border: none;">
+  Informe Técnico y Teórico
+</h1>
+<p style="font-size: 13pt; color: #1e293b; margin-top: 0; margin-bottom: 18px;">
+  <strong>Análisis de Complejidad, Reducción de NP-Dureza, Variantes y Validación Experimental</strong>
+</p>
+<p style="font-size: 11pt; color: #475569; margin-bottom: 48px;">
+  Subproyecto 3 (Grupo 3): Ruta crítica con aceleración bajo presupuesto y cobertura mínima de auditoría
+</p>
+
+<hr style="width: 60%; border: 0; border-top: 1px solid #cbd5e1; margin: 0 auto 42px auto;" />
+
+<p style="font-size: 11.5pt; color: #0f172a; margin-bottom: 6px;"><strong>Integrantes</strong></p>
+<p style="font-size: 11.5pt; color: #334155; margin-top: 0; margin-bottom: 28px;">
+  Jacobo Arroyave Ortiz<br/>
+  Camilo Niño Gálvez
+</p>
+
+<p style="font-size: 11pt; color: #0f172a; margin-bottom: 4px;"><strong>Asignatura</strong></p>
+<p style="font-size: 11pt; color: #334155; margin-top: 0; margin-bottom: 22px;">
+  Análisis y Diseño de Algoritmos (ADAG 2026-B)
+</p>
+
+<p style="font-size: 11pt; color: #0f172a; margin-bottom: 4px;"><strong>Docente</strong></p>
+<p style="font-size: 11pt; color: #334155; margin-top: 0; margin-bottom: 44px;">
+  Doc. Luz Enith Guerrero Mendieta
+</p>
+
+<p style="font-size: 10.5pt; color: #64748b; margin-top: 32px;">
+  Manizales, Caldas — Diciembre 07, 2026
+</p>
+
+</div>
+
+<div style="page-break-after: always;"></div>
+
 # Informe Técnico — Análisis de Complejidad, Reducción de NP-Dureza, Variantes y Validación Experimental
 
 **Subproyecto 3 (Grupo 3):** Ruta crítica con aceleración bajo presupuesto y cobertura mínima de auditoría  
-**Asignatura:** Análisis y Diseño de Algoritmos (ADAG 2026-B)  
+**Integrantes:** Jacobo Arroyave Ortiz, Camilo Niño Gálvez  
+**Asignatura:** Análisis y Diseño de Algoritmos (ADAG 2026-B) — Doc. Luz Enith Guerrero Mendieta  
 **Instancia oficial evaluada:** [`data/entrada_G3_mochila_20_nodos.json`](../data/entrada_G3_mochila_20_nodos.json) ($n = 20,\ B = 72,\ B_{\text{conj}} = 100,\ r = 12,\ T_{\text{base}} = 501$)  
 **Instancia contraejemplo DAG:** [`data/ejemplo_dag_contraejemplo.json`](../data/ejemplo_dag_contraejemplo.json) ($n = 4,\ m = 4,\ B = 6$)
 
