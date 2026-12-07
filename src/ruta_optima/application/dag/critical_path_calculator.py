@@ -112,9 +112,7 @@ class DagCriticalPathCalculator:
             raise ValueError("flow graph contains at least one cycle (not a DAG)")
 
         ef: dict[str, int] = {}
-        parent: dict[str, str | None] = {}
-        makespan = -1
-        end_node: str | None = None
+        durations: dict[str, int] = {}
 
         for name in order:
             stage = stage_map[name]
@@ -123,28 +121,42 @@ class DagCriticalPathCalculator:
                 if name in accelerated
                 else stage.duration
             )
-            best_pred: str | None = None
+            durations[name] = duration
             best_pred_ef = 0
             for pred in predecessors[name]:
                 pred_ef = ef[pred]
-                if pred_ef > best_pred_ef or best_pred is None:
+                if pred_ef > best_pred_ef:
                     best_pred_ef = pred_ef
-                    best_pred = pred
+            ef[name] = best_pred_ef + duration
 
-            current_ef = best_pred_ef + duration
-            ef[name] = current_ef
-            parent[name] = best_pred
+        # DP hacia atrás en orden topológico reverso para obtener la ruta crítica
+        # lexicográficamente menor en O(n + m) cuando existen empates de duración.
+        dist_from: dict[str, int] = {}
+        for name in reversed(order):
+            best_succ_dist = 0
+            for succ in successors[name]:
+                succ_dist = dist_from[succ]
+                if succ_dist > best_succ_dist:
+                    best_succ_dist = succ_dist
+            dist_from[name] = durations[name] + best_succ_dist
 
-            if current_ef > makespan:
-                makespan = current_ef
-                end_node = name
+        makespan = max(dist_from.values(), default=0)
 
         critical_path: list[str] = []
-        cursor = end_node
-        while cursor is not None:
-            critical_path.append(cursor)
-            cursor = parent[cursor]
-        critical_path.reverse()
+        start_candidates = [
+            name for name in order if dist_from[name] == makespan
+        ]
+        if start_candidates:
+            cursor: str | None = min(start_candidates)
+            while cursor is not None:
+                critical_path.append(cursor)
+                remaining = dist_from[cursor] - durations[cursor]
+                if remaining == 0:
+                    break
+                next_candidates = [
+                    succ for succ in successors[cursor] if dist_from[succ] == remaining
+                ]
+                cursor = min(next_candidates) if next_candidates else None
 
         return DagCriticalPath(
             makespan=max(0, makespan),

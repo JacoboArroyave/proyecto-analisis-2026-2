@@ -121,6 +121,51 @@ def test_dag_counterexample_where_heuristic_is_suboptimal(
     assert comparison.heuristic_is_optimal is False
 
 
+def test_critical_path_tiebreak_is_lexicographically_smallest() -> None:
+    # Dos rutas críticas de igual duración (15):
+    #   A -> Z -> D (5 + 5 + 5 = 15) vs B -> C -> D (5 + 5 + 5 = 15)
+    # Aunque B->C->D se inserte primero y 'C' < 'Z', lexicográficamente ('A', 'Z', 'D') < ('B', 'C', 'D').
+    stages = [
+        Stage("B", duration=5, cost=2, reduction=1),
+        Stage("C", duration=5, cost=2, reduction=1),
+        Stage("A", duration=5, cost=2, reduction=1),
+        Stage("Z", duration=5, cost=2, reduction=1),
+        Stage("D", duration=5, cost=2, reduction=1),
+    ]
+    flow = [
+        FlowEdge("B", "C"),
+        FlowEdge("C", "D"),
+        FlowEdge("A", "Z"),
+        FlowEdge("Z", "D"),
+    ]
+    cp = DagCriticalPathCalculator.compute(stages, flow)
+    assert cp.makespan == 15
+    assert cp.critical_path == ("A", "Z", "D")
+
+
+def test_heuristic_tiebreak_ratio_then_reduction_then_stage_index() -> None:
+    # Misma razón d/c = 2.0 y misma reducción d = 4, pero 'E_FIRST' tiene índice 0 en stages
+    # aunque en la ruta crítica aparezca después de 'E_SECOND' (índice 1): E_SECOND -> E_FIRST.
+    stages = [
+        Stage("E_FIRST", duration=10, cost=2, reduction=4),
+        Stage("E_SECOND", duration=10, cost=2, reduction=4),
+    ]
+    flow = [FlowEdge("E_SECOND", "E_FIRST")]
+    res = DagHeuristicAccelerationSolver().solve(stages, flow, budget=2, record_trace=True)
+    assert res.accelerated_stages == ("E_FIRST",)
+    assert res.final_makespan == 16
+
+    # Misma razón d/c = 2.0, pero 'BIGGER_D' tiene mayor d_i (6 > 4) -> debe ganar aunque tenga mayor índice.
+    stages2 = [
+        Stage("SMALL_D", duration=10, cost=2, reduction=4),
+        Stage("BIGGER_D", duration=10, cost=3, reduction=6),
+    ]
+    flow2 = [FlowEdge("SMALL_D", "BIGGER_D")]
+    res2 = DagHeuristicAccelerationSolver().solve(stages2, flow2, budget=3, record_trace=True)
+    assert res2.accelerated_stages == ("BIGGER_D",)
+    assert res2.final_makespan == 14
+
+
 def test_dag_official_chain_matches_knapsack_optimum(
     official_scenario: AccelerationScenario,
 ) -> None:

@@ -1,6 +1,7 @@
 """Solver heurístico iterativo en O(n * (n + m)) para aceleración en DAG."""
 
 from collections.abc import Sequence
+from fractions import Fraction
 from time import perf_counter
 
 from ruta_optima.application.dag.critical_path_calculator import (
@@ -50,6 +51,7 @@ class DagHeuristicAccelerationSolver:
             )
 
         stage_map = {stage.name: stage for stage in stages}
+        stage_index = {stage.name: idx for idx, stage in enumerate(stages)}
         accelerated: set[str] = set()
         selected_order: list[str] = []
         remaining_budget = budget
@@ -59,22 +61,26 @@ class DagHeuristicAccelerationSolver:
         step = 0
 
         while True:
-            best_key: tuple[float, int, int, int] | None = None
+            best_key: tuple[int, Fraction, int, int] | None = None
             best_stage: Stage | None = None
 
-            for cp_pos, stage_name in enumerate(current_cp.critical_path):
+            for stage_name in current_cp.critical_path:
                 if stage_name in accelerated:
                     continue
                 stage = stage_map[stage_name]
                 if stage.cost > remaining_budget or stage.reduction == 0:
                     continue
 
-                ratio_neg = (
-                    float("-inf")
-                    if stage.cost == 0
-                    else -(stage.reduction / stage.cost)
+                # Regla de desempate oficial (ADAG 2026-B):
+                # 1) mayor razón d_i / c_i (cost == 0 tiene razón +inf),
+                # 2) mayor reducción d_i,
+                # 3) menor índice en la lista de etapas.
+                candidate_key = (
+                    0 if stage.cost == 0 else 1,
+                    Fraction(0) if stage.cost == 0 else Fraction(-stage.reduction, stage.cost),
+                    -stage.reduction,
+                    stage_index[stage_name],
                 )
-                candidate_key = (ratio_neg, -stage.reduction, stage.cost, cp_pos)
                 if best_key is None or candidate_key < best_key:
                     best_key = candidate_key
                     best_stage = stage
