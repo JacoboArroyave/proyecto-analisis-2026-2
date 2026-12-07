@@ -139,10 +139,17 @@ class JsonScenarioReader:
             for edge in raw_flow
         )
 
+        joint_budget = parameters.get("presupuesto_conjunto_aceleracion_y_auditoria")
+        budget = (
+            parameters["presupuesto_aceleracion_B"]
+            if "presupuesto_aceleracion_B" in parameters or joint_budget is None
+            else 0
+        )
+
         return AccelerationScenario(
             stages=stages,
-            budget=parameters["presupuesto_aceleracion_B"],
-            joint_budget=parameters.get("presupuesto_conjunto_aceleracion_y_auditoria"),
+            budget=budget,
+            joint_budget=joint_budget,
             flow=flow,
             risk_categories=risk_categories,
             source_name=source_name,
