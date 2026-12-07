@@ -10,3 +10,5 @@ entrada_G3,variante_3_dag,dag_exacto,157.047298,446,makespan_final
 entrada_G3,variante_3_dag,dag_heuristica,0.20138,446,makespan_final
 ejemplo_dag,variante_3_dag,dag_exacto,0.067628,17,makespan_final
 ejemplo_dag,variante_3_dag,dag_heuristica,0.024316,22,makespan_final
+variante_2,variante_2_presupuesto_conjunto,conjunto_exacto,10838.9756,227,reduccion_tiempo
+variante_2,variante_2_presupuesto_conjunto,conjunto_aproximado,10838.9756,186,reduccion_tiempo

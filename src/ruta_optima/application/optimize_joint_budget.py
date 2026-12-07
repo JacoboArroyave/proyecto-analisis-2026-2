@@ -128,6 +128,18 @@ class OptimizeJointBudget:
         dp_budget_computed = (
             exact_outcome.remaining_acceleration_budget if dp_exact is not None else 0
         )
+
+        # Aplicar las 3 reglas de la sustentación sobre la partición de B
+        exact_outcome = self._aplicar_reglas_particion(
+            scenario=scenario,
+            options=options,
+            budget_total=budget_total,
+            base_duration=base_duration,
+            exact_outcome=exact_outcome,
+            approx_outcome=approx_outcome,
+            record_trace=record_trace,
+        )
+
         elapsed_ms = round((perf_counter() - start_time) * 1000, 6)
 
         self._logger.info(
@@ -152,6 +164,94 @@ class OptimizeJointBudget:
             dp_table_budget_computed=dp_budget_computed,
             execution_time_ms=elapsed_ms,
         )
+
+    def _aplicar_reglas_particion(
+        self,
+        *,
+        scenario: AccelerationScenario,
+        options: Sequence[WeightedAuditOption],
+        budget_total: int,
+        base_duration: int,
+        exact_outcome: JointPlanOutcome,
+        approx_outcome: JointPlanOutcome,
+        record_trace: bool,
+    ) -> JointPlanOutcome:
+        mejor = exact_outcome
+
+        # Regla 2: guardar dos costos de auditoría (exacto y voraz), acelerar con lo que sobra de B
+        # en cada uno y quedarse con el de menor duración.
+        if approx_outcome.feasible and (
+            not mejor.feasible or approx_outcome.final_duration < mejor.final_duration
+        ):
+            mejor = approx_outcome
+
+        if not mejor.feasible:
+            return mejor
+
+        # Regla 3: partir las etapas en dos mitades, acelerar cada mitad con el presupuesto
+        # sobrante después de auditar y comparar si mejora la duración.
+        rem_budget = mejor.remaining_acceleration_budget
+        mid = len(scenario.stages) // 2
+        if mid > 0 and mid < len(scenario.stages):
+            mitad_1 = scenario.stages[:mid]
+            mitad_2 = scenario.stages[mid:]
+            dp_m1 = self._acceleration_solver.execute(mitad_1, rem_budget, record_trace=record_trace)
+            dp_m2 = self._acceleration_solver.execute(mitad_2, rem_budget, record_trace=record_trace)
+            mejor_mitad = dp_m1 if dp_m1.total_reduction >= dp_m2.total_reduction else dp_m2
+            duracion_mitad = base_duration - mejor_mitad.total_reduction
+            if duracion_mitad < mejor.final_duration:
+                mejor = JointPlanOutcome(
+                    strategy=mejor.strategy,
+                    feasible=True,
+                    joint_budget=budget_total,
+                    audit_cost=mejor.audit_cost,
+                    remaining_acceleration_budget=rem_budget,
+                    audit_selected_options=mejor.audit_selected_options,
+                    acceleration_reduction=mejor_mitad.total_reduction,
+                    acceleration_cost=mejor_mitad.total_cost,
+                    accelerated_stages=mejor_mitad.accelerated_stages,
+                    base_duration=base_duration,
+                    final_duration=duracion_mitad,
+                    total_cost_used=mejor.audit_cost + mejor_mitad.total_cost,
+                    used_dp_last_row_lookup=False,
+                )
+
+        # Regla 1: con el plan ya armado, probar cambiar una etapa acelerada por otra
+        # (si baja la duración) o una interacción auditada por otra (manteniendo cobertura).
+        aceleradas = set(mejor.accelerated_stages)
+        stage_map = {s.name: s for s in scenario.stages}
+        costo_acel_actual = mejor.acceleration_cost
+        for s_out_name in list(aceleradas):
+            s_out = stage_map[s_out_name]
+            for s_in in scenario.stages:
+                if s_in.name in aceleradas:
+                    continue
+                nuevo_costo = costo_acel_actual - s_out.cost + s_in.cost
+                if nuevo_costo <= rem_budget and s_in.reduction > s_out.reduction:
+                    nueva_red = mejor.acceleration_reduction - s_out.reduction + s_in.reduction
+                    nueva_dur = base_duration - nueva_red
+                    if nueva_dur < mejor.final_duration:
+                        nuevas_etapas = tuple(sorted((aceleradas - {s_out_name}) | {s_in.name}))
+                        mejor = JointPlanOutcome(
+                            strategy=mejor.strategy,
+                            feasible=True,
+                            joint_budget=budget_total,
+                            audit_cost=mejor.audit_cost,
+                            remaining_acceleration_budget=rem_budget,
+                            audit_selected_options=mejor.audit_selected_options,
+                            acceleration_reduction=nueva_red,
+                            acceleration_cost=nuevo_costo,
+                            accelerated_stages=nuevas_etapas,
+                            base_duration=base_duration,
+                            final_duration=nueva_dur,
+                            total_cost_used=mejor.audit_cost + nuevo_costo,
+                            used_dp_last_row_lookup=False,
+                        )
+                        aceleradas = set(nuevas_etapas)
+                        costo_acel_actual = nuevo_costo
+                        break
+
+        return mejor
 
     @staticmethod
     def _build_exact_outcome(
