@@ -1,4 +1,4 @@
-# Informe Técnico Unificado — Análisis de Complejidad, Reducción de NP-Dureza, Variantes y Validación Experimental
+# Informe Técnico — Análisis de Complejidad, Reducción de NP-Dureza, Variantes y Validación Experimental
 
 **Subproyecto 3 (Grupo 3):** Ruta crítica con aceleración bajo presupuesto y cobertura mínima de auditoría  
 **Asignatura:** Análisis y Diseño de Algoritmos (ADAG 2026-B)  
@@ -7,9 +7,9 @@
 
 ---
 
-## Alcance e Integración del Documento
+## Alcance del Documento
 
-Este informe consolida en un documento técnico único la formalización matemática, el tamaño binario de entrada, las demostraciones de pertenencia a $\mathrm{NP}$ y $\mathrm{NP}$-dureza por reducción polinomial, la deducción explícita de las cotas temporales $T(n)$ y espaciales, el análisis de las tres variantes obligatorias de la Sección 4.4 y la validación empírica reproducible del **Subproyecto 3**:
+Este informe presenta la formalización matemática, el tamaño binario de entrada, las demostraciones de pertenencia a $\mathrm{NP}$ y $\mathrm{NP}$-dureza por reducción polinomial, la deducción explícita de las cotas temporales $T(n)$ y espaciales, el análisis de las tres variantes obligatorias de la Sección 4.4 y la validación empírica reproducible del **Subproyecto 3**:
 
 - **Parte I — Aceleración óptima de la cadena bajo presupuesto:** seleccionar un subconjunto de etapas de una cadena secuencial bajo presupuesto entero $B$, minimizando la duración total mediante programación dinámica exacta (Mochila 0/1) en $O(n \cdot B)$.
 - **Parte II — Cobertura mínima de auditoría normativa:** seleccionar el menor número de etapas o interacciones que cubra todo el universo de riesgos $\mathcal{U}$, contrastando búsqueda exacta por fuerza bruta ($O(n \cdot r \cdot 2^n)$) frente al algoritmo aproximado voraz ($O(n \cdot r \cdot \min(n, r))$) con garantía armónica $H(d) \leq H_r$.
@@ -534,7 +534,7 @@ A diferencia de la cadena en serie, donde $M(A) = T_{\text{base}} - \sum_{i \in 
 ### 12.3 Deducción paso a paso de los algoritmos implementados
 
 1. **Orden topológico y ruta crítica en $\Theta(n + m)$ (`DagCriticalPathCalculator`):**  
-   En [`src/ruta_optima/application/dag/critical_path_calculator.py`](../src/ruta_optima/application/dag/critical_path_calculator.py), `build_adjacency` construye listas de sucesores, predecesores y grados de entrada deduplicando aristas paralelas en $O(n + m)$. Luego ejecuta el **algoritmo de Kahn** con cola `deque` (rechazando explícitamente grafos con ciclos cuando `len(order) != len(stage_map)`), calcula `ef[u]` recorriendo cada nodo $u$ y sus predecesores en una pasada sobre el orden topológico ($O(n + m)$ porque $\sum_u |\text{pred}(u)| = m$), y reconstruye hacia atrás una ruta crítica en $O(n)$:
+   En [`src/ruta_optima/application/dag/critical_path_calculator.py`](../src/ruta_optima/application/dag/critical_path_calculator.py), `build_adjacency` construye listas de sucesores, predecesores y grados de entrada deduplicando aristas paralelas en $O(n + m)$. Luego ejecuta el **algoritmo de Kahn** con cola `deque` (rechazando explícitamente grafos con ciclos cuando `len(order) != len(stage_map)`), calcula `ef[u]` recorriendo cada nodo $u$ y sus predecesores en una pasada sobre el orden topológico ($O(n + m)$ porque $\sum_u |\text{pred}(u)| = m$), y ejecuta un DP hacia atrás (`dist_from`) en orden topológico reverso para reconstruir siempre la **ruta crítica lexicográficamente menor** en $O(n + m)$ cuando existen empates de duración:
 
 $$
 T_{\text{CP}}(n, m) = \Theta(n + m), \qquad S_{\text{CP}}(n, m) = \Theta(n + m).
@@ -548,7 +548,7 @@ T_{\text{DAG-exact}}(n, m) = O(n + m) + 2^n \cdot O(n + m) = O\left(2^n (n + m)\
 $$
 
 3. **Heurística iterativa de ruta crítica en $O(n(n + m))$ (`DagHeuristicAccelerationSolver`):**  
-   En [`src/ruta_optima/application/dag/heuristic_solver.py`](../src/ruta_optima/application/dag/heuristic_solver.py), parte calculando `base_cp` en $O(n + m)$. En cada paso inspecciona las etapas no aceleradas pertenecientes a `current_cp.critical_path` con $c_i \leq B_{\text{rest}}$ y $d_i > 0$, elige la de mayor razón beneficio/costo $d_i / c_i$ (dando prioridad absoluta a $c_i = 0$ si $d_i > 0$, y desempatando por mayor $d_i$, menor $c_i$ y primera posición en ruta crítica), la marca acelerada, descuenta $c_i$ del presupuesto y recalcula la ruta crítica completa en $O(n + m)$. Como cada etapa se acelera a lo sumo una vez, el ciclo ejecuta a lo sumo $n$ iteraciones:
+   En [`src/ruta_optima/application/dag/heuristic_solver.py`](../src/ruta_optima/application/dag/heuristic_solver.py), parte calculando `base_cp` en $O(n + m)$. En cada paso inspecciona las etapas no aceleradas pertenecientes a `current_cp.critical_path` con $c_i \leq B_{\text{rest}}$ y $d_i > 0$, elige la de mayor razón beneficio/costo $d_i / c_i$ mediante aritmética exacta (`Fraction`, dando prioridad absoluta a $c_i = 0$ si $d_i > 0$, y desempatando por mayor $d_i$ y luego menor índice en la lista de etapas), la marca acelerada, descuenta $c_i$ del presupuesto y recalcula la ruta crítica completa en $O(n + m)$. Como cada etapa se acelera a lo sumo una vez, el ciclo ejecuta a lo sumo $n$ iteraciones:
 
 $$
 T_{\text{DAG-heur}}(n, m) = O(n + m) + \sum_{k=1}^{n} O(n + m) = O\left(n(n + m)\right).
@@ -789,7 +789,7 @@ La figura consolidada de cocientes empíricos resume la convergencia experimenta
 
 ## 20. Conclusiones
 
-1. La unificación de la Mochila 0/1 exacta ($O(n \cdot B)$), la cobertura de auditoría ($O(n \cdot r \cdot 2^n)$ vs. $O(n \cdot r \cdot \min(n, r))$) y las tres variantes de la Sección 4.4 muestra de forma tangible la frontera entre **$\mathrm{NP}$-dureza débil** (resuelta en tiempo pseudo-polinomial en cadenas lineales) y **$\mathrm{NP}$-dureza fuerte / estructural** (Set Cover y DTCTP en DAGs paralelos), donde la enumeración exacta escala exponencialmente y exige algoritmos voraces o heurísticos con análisis formal de garantías.
+1. El análisis conjunto de la Mochila 0/1 exacta ($O(n \cdot B)$), la cobertura de auditoría ($O(n \cdot r \cdot 2^n)$ vs. $O(n \cdot r \cdot \min(n, r))$) y las tres variantes de la Sección 4.4 muestra de forma tangible la frontera entre **$\mathrm{NP}$-dureza débil** (resuelta en tiempo pseudo-polinomial en cadenas lineales) y **$\mathrm{NP}$-dureza fuerte / estructural** (Set Cover y DTCTP en DAGs paralelos), donde la enumeración exacta escala exponencialmente y exige algoritmos voraces o heurísticos con análisis formal de garantías.
 2. En la instancia oficial `entrada_G3_mochila_20_nodos.json`, las extensiones introducen resultados cuantitativos consistentes: la Variante 1 reduce el costo mínimo de auditoría ponderada a `24` (voraz `26`, razón `1.0833 <= H(4)`), la Variante 2 demuestra que ese sobrecosto de `+2` cuesta exactamente `2` unidades de reducción en `dp_last_row[74] = 56` frente a `dp_last_row[76] = 58`, y la Variante 3 reproduce el makespan óptimo `446` en la cadena lineal mientras revela una brecha constructiva de `makespan_gap = 5` en el contraejemplo diamante [`data/ejemplo_dag_contraejemplo.json`](../data/ejemplo_dag_contraejemplo.json).
 3. Todos los ajustes experimentales con semilla fija exhiben $R^2 \geq 0.984$ (y $R^2 \geq 0.995$ en DP, Voraz, Voraz Ponderado y Ruta Crítica), validando experimentalmente cada cota deducida de forma analítica.
 
